@@ -96,6 +96,35 @@ npm test
 | `POST` | `/verifyPass` | ✔ | Changes the logged-in user's password |
 | `POST` | `/notifications` | ✔ | Sends a push notification |
 
+## 🧠 Technical decisions
+
+- **Transparent password upgrade**: accounts created before hashing still log in; their password is re-hashed with bcrypt on the first successful login, so no reset was needed.
+- **The user comes from the JWT**, never from the request body, so a client cannot act on behalf of someone else.
+- **Biometrics unlock a saved token** instead of re-sending a stored password.
+- **App factory + in-memory SQLite in tests**: the API is tested without MySQL, and CI needs no database service.
+
+## ⚠️ Known limitations
+
+- **Expo SDK 48 is outdated**: recent Expo Go versions no longer open it, so running the app needs a development build or an SDK upgrade (the next step).
+- **App and API share one `package.json`**; they would be cleaner as separate packages.
+- **Read endpoints use `POST`** (`/searchProduct`, `/rastreio`) instead of `GET` with parameters.
+- **No rate limiting** on the public `/rastreio`, `/token` and `/login` routes.
+- **Push receipts are not checked**, so invalid tokens are never removed.
+- **Only the API has tests**; the screens are untested.
+- **The interface is in Portuguese only.**
+
+## 🔮 Roadmap
+
+- Upgrade to the current Expo SDK
+- Split the app and the API into separate packages
+- Rate limiting and REST-style read endpoints
+- Clean up invalid push tokens from receipts
+- Screen tests
+
+## 📄 License
+
+MIT. See [LICENSE](LICENSE).
+
 ---
 
 Built by [Leonardo Tolotti](https://www.linkedin.com/in/leonardotolotti).
