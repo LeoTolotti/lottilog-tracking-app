@@ -9,7 +9,7 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       Tracking.belongsTo(models.User, { foreignKey: "userId" });
-      Tracking.hasMany(models.Product);
+      Tracking.hasMany(models.Product, { foreignKey: "trackingId" });
     }
   }
   Tracking.init(
