@@ -12,7 +12,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Sharing from "expo-sharing";
 import * as FileSystem from "expo-file-system";
 import MenuAreaRestrita from "../../assets/components/MenuAreaRestrita";
-import config from "../../config/config";
+import { post } from "../../services/api";
 import { css } from "../../assets/css/Css";
 
 export default function Cadastro({ navigation }) {
@@ -51,21 +51,13 @@ export default function Cadastro({ navigation }) {
 
   //Envio do formulário
   async function sendForm() {
-    let response = await fetch(`${config.urlRoot}create`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId: user,
-        code: code,
-        product: product,
-        local: address,
-      }),
-    });
-    let json = await response.json();
-    setResponse(json);
+    // The owner of the shipment comes from the token on the server
+    const response = await post(
+      "create",
+      { code, product, local: address },
+      { auth: true }
+    );
+    setResponse(response.data);
   }
   const confirmForm = () =>
     Alert.alert(

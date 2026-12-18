@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { css } from "../assets/css/Css";
-import config from "../config/config";
+import config from "../config/app";
 
 export default function Rastreio({ navigation }) {
   const [code, setCode] = useState(null);

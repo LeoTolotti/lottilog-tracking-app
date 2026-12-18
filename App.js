@@ -5,7 +5,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { Home, Login, Rastreio } from "./views";
 import AreaRestrita from "./views/arearestrita/AreaRestrita";
-import config from "./config/config.json";
+import config from "./config/app";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 

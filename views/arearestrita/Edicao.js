@@ -3,7 +3,8 @@ import { Text, View, Button, TextInput, TouchableOpacity } from "react-native";
 import { BarCodeScanner } from "expo-barcode-scanner";
 import { css } from "../../assets/css/Css";
 import MenuAreaRestrita from "../../assets/components/MenuAreaRestrita";
-import config from "../../config/config";
+import config from "../../config/app";
+import { post } from "../../services/api";
 import * as Location from "expo-location";
 import Geocoder from "react-native-geocoding";
 
@@ -43,18 +44,12 @@ export default function Edicao({ navigation }) {
   }
   //Procura do Produto
   async function searchProduct(codigo) {
-    let response = await fetch(`${config.urlRoot}searchProduct`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        code: codigo,
-      }),
-    });
-    let json = await response.json();
-    setProduct(json.Products[0].name);
+    const response = await post("searchProduct", { code: codigo }, { auth: true });
+    if (response.ok) {
+      setProduct(response.data.Products[0].name);
+    } else {
+      setResponse("Produto não encontrado");
+    }
   }
 
   //Nova leitura do QRCode
@@ -82,20 +77,12 @@ export default function Edicao({ navigation }) {
 
   //Envia o formulário com os dados para edição
   async function sendForm() {
-    let response = await fetch(config.urlRoot + "update", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-type": "application/json",
-      },
-      body: JSON.stringify({
-        code: code,
-        product: product,
-        local: localization,
-      }),
-    });
-    let json = await response.json();
-    setResponse(json);
+    const response = await post(
+      "update",
+      { code, product, local: localization },
+      { auth: true }
+    );
+    setResponse(response.ok ? response.data : "Erro ao atualizar o produto");
   }
   return (
     <View style={[css.container, css.containerTop]}>

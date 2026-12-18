@@ -7,10 +7,9 @@ import {
   Text,
   View,
 } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as LocalAuthentication from "expo-local-authentication";
 import { css } from "../assets/css/Css";
-import config from "../config/config.json";
+import { getSession, post, saveSession } from "../services/api";
 
 export default function Login({ navigation }) {
   const [display, setDisplay] = useState("none");
@@ -27,13 +26,10 @@ export default function Login({ navigation }) {
       biometric();
     }
   }, [login]);
-  //Verifica se o usuário já possui algum login
+  //Verifica se já existe uma sessão salva (só o token, nunca a senha)
   async function verifyLogin() {
-    let response = await AsyncStorage.getItem("userData");
-    let json = await JSON.parse(response);
-    if (json !== null) {
-      setUser(json.name);
-      setPassword(json.password);
+    const session = await getSession();
+    if (session?.token) {
       setLogin(true);
     }
   }
@@ -47,10 +43,7 @@ export default function Login({ navigation }) {
       } else {
         let result = await LocalAuthentication.authenticateAsync();
         if (result.success) {
-          sendForm();
-        } else {
-          setUser(null);
-          setPassword(null);
+          navigation.navigate("AreaRestrita");
         }
       }
     }
@@ -58,25 +51,14 @@ export default function Login({ navigation }) {
 
   //Envio do formulário de login
   async function sendForm() {
-    let response = await fetch(`${config.urlRoot}login`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        name: user,
-        password: password,
-      }),
-    });
-    let json = await response.json();
-    if (json === "error") {
+    const response = await post("login", { name: user, password });
+    if (!response.ok) {
       setDisplay("flex");
       setTimeout(() => {
         setDisplay("none");
       }, 5000);
     } else {
-      await AsyncStorage.setItem("userData", JSON.stringify(json));
+      await saveSession({ ...response.data.user, token: response.data.token });
       navigation.navigate("AreaRestrita");
     }
     setUser("");
