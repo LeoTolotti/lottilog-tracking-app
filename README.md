@@ -51,6 +51,7 @@ Monorepo with npm workspaces and Turborepo:
 │     ├─ config/database.js
 │     └─ views/            # Handlebars admin page
 ├─ packages/
+│  ├─ shared/              # @lottilog/shared: API contract (routes, zod schemas, response types)
 │  └─ tsconfig/            # shared TypeScript settings
 ├─ legacy/
 │  └─ mobile/              # Expo SDK 48 app, kept until the new app reaches parity
@@ -97,6 +98,8 @@ npm test           # or: npx turbo run typecheck test build
 | `POST` | `/verifyPass` | ✔ | Changes the logged-in user's password |
 | `POST` | `/notifications` | ✔ | Sends a push notification |
 
+Request bodies are validated with the zod schemas in `packages/shared`; an invalid body gets `400` with `{ error, issues: [{ path, message }] }`. Staff routes check the token first.
+
 ## 🧠 Technical decisions
 
 - **Transparent password upgrade**: accounts created before hashing still log in; their password is re-hashed with bcrypt on the first successful login, so no reset was needed.
@@ -117,7 +120,6 @@ npm test           # or: npx turbo run typecheck test build
 ## 🔮 Roadmap
 
 - New mobile app on the current Expo SDK (`apps/mobile`), in TypeScript
-- Shared API contract (`packages/shared`)
 - Rate limiting and REST-style read endpoints
 - Clean up invalid push tokens from receipts
 - Screen tests
