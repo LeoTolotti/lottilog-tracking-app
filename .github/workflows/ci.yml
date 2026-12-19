@@ -6,7 +6,8 @@ on:
   pull_request:
 
 jobs:
-  test:
+  api:
+    name: API (typecheck, tests, build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -16,8 +17,78 @@ jobs:
           node-version: 20
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Turborepo cache
+        uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: turbo-api-${{ github.sha }}
+          restore-keys: turbo-api-
 
-      - name: Typecheck, tests and build (Turborepo)
-        run: npx turbo run typecheck test build
+      - run: npm ci
+
+      - name: Typecheck, tests and build
+        run: npx turbo run typecheck test build --filter=@lottilog/api...
+
+  mobile:
+    name: Mobile (lint, typecheck, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Turborepo cache
+        uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: turbo-mobile-${{ github.sha }}
+          restore-keys: turbo-mobile-
+
+      - run: npm ci
+
+      - name: Lint, typecheck and tests
+        run: npx turbo run lint typecheck test --filter=@lottilog/mobile...
+
+  api-mysql:
+    name: API on MySQL (migrations and smoke test)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: lottilog
+          MYSQL_DATABASE: lottilog
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -plottilog"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      NODE_ENV: development
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: lottilog
+      DB_NAME: lottilog
+      JWT_SECRET: ci-only-secret
+      PORT: 3000
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the API
+        run: npx turbo run build --filter=@lottilog/api...
+
+      - name: Run the migrations
+        run: npm run db:migrate
+
+      - name: Smoke test against MySQL
+        run: bash apps/api/scripts/smoke.sh
