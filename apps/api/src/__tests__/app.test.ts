@@ -1,12 +1,13 @@
-process.env.NODE_ENV = "test";
+// Jest sets NODE_ENV=test, so the models use the in-memory SQLite config
+import jwt from "jsonwebtoken";
+import request from "supertest";
+import { createApp, type PushClient } from "../app";
+import { models } from "../models";
 
-const request = require("supertest");
-const models = require("../../models");
-const { createApp } = require("../app");
-
-const fakeExpo = {
+const fakeExpo: PushClient = {
   chunkPushNotifications: (messages) => [messages],
-  sendPushNotificationsAsync: async (chunk) => chunk.map(() => ({ status: "ok" })),
+  sendPushNotificationsAsync: async (chunk) =>
+    chunk.map((_, i) => ({ status: "ok" as const, id: `ticket-${i}` })),
 };
 const app = createApp({ models, jwtSecret: "test-secret", expo: fakeExpo });
 
@@ -17,9 +18,8 @@ beforeEach(async () => {
 
 afterAll(() => models.sequelize.close());
 
-async function login(name = "leo", password = "secret123") {
-  const res = await request(app).post("/login").send({ name, password });
-  return res;
+function login(name = "leo", password = "secret123") {
+  return request(app).post("/login").send({ name, password });
 }
 
 async function authHeader() {
@@ -30,8 +30,8 @@ async function authHeader() {
 describe("passwords", () => {
   it("stores passwords as bcrypt hashes", async () => {
     const user = await models.User.findOne({ where: { name: "leo" } });
-    expect(user.password).not.toBe("secret123");
-    expect(user.password).toMatch(/^\$2/);
+    expect(user?.password).not.toBe("secret123");
+    expect(user?.password).toMatch(/^\$2/);
   });
 
   it("upgrades a legacy plain-text password on first login", async () => {
@@ -43,7 +43,7 @@ describe("passwords", () => {
     const user = await models.User.findOne({ where: { name: "old" } });
 
     expect(res.status).toBe(200);
-    expect(user.password).toMatch(/^\$2/);
+    expect(user?.password).toMatch(/^\$2/);
   });
 });
 
@@ -71,6 +71,17 @@ describe("authenticated routes", () => {
       expect(res.status).toBe(401);
     }
   );
+
+  it("rejects a validly signed token without a user id and name", async () => {
+    for (const payload of ["leo", { name: "leo" }, { id: "1", name: "leo" }]) {
+      const token = jwt.sign(payload, "test-secret");
+      const res = await request(app)
+        .post("/searchProduct")
+        .set({ Authorization: `Bearer ${token}` })
+        .send({ code: "ABC123" });
+      expect(res.status).toBe(401);
+    }
+  });
 
   it("creates, finds and updates a shipment", async () => {
     const headers = await authHeader();
@@ -101,7 +112,7 @@ describe("authenticated routes", () => {
 
     const tracking = await models.Tracking.findOne({ where: { code: "X1" } });
     const user = await models.User.findOne({ where: { name: "leo" } });
-    expect(tracking.userId).toBe(user.id);
+    expect(tracking?.userId).toBe(user?.id);
   });
 
   it("returns 404 for an unknown code", async () => {

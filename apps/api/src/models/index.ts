@@ -1,43 +1,35 @@
-'use strict';
+import { Sequelize, type Options } from "sequelize";
+import { initProduct } from "./product";
+import { initToken } from "./token";
+import { initTracking } from "./tracking";
+import { initUser } from "./user";
 
-const fs = require('fs');
-const path = require('path');
-const Sequelize = require('sequelize');
-const process = require('process');
-const basename = path.basename(__filename);
-const env = process.env.NODE_ENV || 'development';
-const config = require(__dirname + '/../config/database.js')[env];
-const db = {};
+type DatabaseConfig = Options & { use_env_variable?: string };
 
-let sequelize;
-if (config.use_env_variable) {
-  sequelize = new Sequelize(process.env[config.use_env_variable], config);
-} else {
-  sequelize = new Sequelize(config.database, config.username, config.password, config);
+// config/database.js stays in JavaScript because sequelize-cli reads it
+// directly; src/ and dist/ sit at the same depth, so this path works in both.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const databaseConfig = require("../../config/database.js") as Record<string, DatabaseConfig>;
+
+const env = process.env.NODE_ENV ?? "development";
+const config = databaseConfig[env];
+if (!config) {
+  throw new Error(`No database settings for NODE_ENV="${env}" in config/database.js`);
 }
 
-fs
-  .readdirSync(__dirname)
-  .filter(file => {
-    return (
-      file.indexOf('.') !== 0 &&
-      file !== basename &&
-      file.slice(-3) === '.js' &&
-      file.indexOf('.test.js') === -1
-    );
-  })
-  .forEach(file => {
-    const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
-    db[model.name] = model;
-  });
+const sequelize = config.use_env_variable
+  ? new Sequelize(process.env[config.use_env_variable] ?? "", config)
+  : new Sequelize(config);
 
-Object.keys(db).forEach(modelName => {
-  if (db[modelName].associate) {
-    db[modelName].associate(db);
-  }
-});
+const User = initUser(sequelize);
+const Tracking = initTracking(sequelize);
+const Product = initProduct(sequelize);
+const Token = initToken(sequelize);
 
-db.sequelize = sequelize;
-db.Sequelize = Sequelize;
+User.hasMany(Tracking, { foreignKey: "userId" });
+Tracking.belongsTo(User, { foreignKey: "userId" });
+Tracking.hasMany(Product, { foreignKey: "trackingId" });
+Product.belongsTo(Tracking, { foreignKey: "trackingId" });
 
-module.exports = db;
+export const models = { sequelize, User, Tracking, Product, Token };
+export type Models = typeof models;

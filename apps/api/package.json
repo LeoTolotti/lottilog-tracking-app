@@ -2,10 +2,12 @@
   "name": "@lottilog/api",
   "version": "1.0.0",
   "private": true,
-  "main": "src/index.js",
+  "main": "dist/index.js",
   "scripts": {
-    "dev": "node --watch src/index.js",
-    "start": "node src/index.js",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
     "test": "jest",
     "db:migrate": "sequelize-cli db:migrate"
   },
@@ -22,16 +24,33 @@
     "sequelize": "^6.37.8"
   },
   "devDependencies": {
+    "@lottilog/tsconfig": "^1.0.0",
+    "@swc/core": "^1.16.31",
+    "@swc/jest": "^0.2.39",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/jest": "^30.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
+    "@types/supertest": "^7.2.1",
     "jest": "^30.5.2",
     "sequelize-cli": "^6.6.5",
     "sqlite3": "^6.0.1",
-    "supertest": "^7.3.2"
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   },
   "jest": {
     "testEnvironment": "node",
     "roots": [
       "<rootDir>/src"
-    ]
+    ],
+    "transform": {
+      "^.+\\.ts$": [
+        "@swc/jest"
+      ]
+    }
   },
   "license": "MIT"
 }

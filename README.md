@@ -35,7 +35,7 @@ A mobile app for tracking shipments, built with **React Native (Expo)** and a **
 |---|---|
 | App | React Native, Expo, React Navigation, React Native Paper |
 | Device | expo-barcode-scanner, expo-location, expo-local-authentication, expo-notifications |
-| API | Node.js, Express, Sequelize, MySQL, bcryptjs, jsonwebtoken, qrcode, expo-server-sdk |
+| API | Node.js, TypeScript, Express, Sequelize, MySQL, bcryptjs, jsonwebtoken, qrcode, expo-server-sdk |
 | Tests | Jest, Supertest, SQLite in memory |
 
 ## 🧱 Project structure
@@ -44,9 +44,10 @@ Monorepo with npm workspaces and Turborepo:
 
 ```
 ├─ apps/
-│  └─ api/                 # @lottilog/api: Express + Sequelize
-│     ├─ src/              # app.js (routes), auth.js (JWT), index.js (entry)
-│     ├─ models/  migrations/
+│  └─ api/                 # @lottilog/api: Express + Sequelize, TypeScript
+│     ├─ src/              # app.ts (routes), auth.ts (JWT), index.ts (entry)
+│     │  └─ models/        # typed Sequelize models
+│     ├─ migrations/       # plain JS, run by sequelize-cli
 │     ├─ config/database.js
 │     └─ views/            # Handlebars admin page
 ├─ packages/
@@ -72,13 +73,13 @@ npm install
 cp apps/api/.env.example apps/api/.env   # fill in the database and JWT secret
 cd apps/api
 npm run db:migrate
-npm start
+npm run dev        # or: npm run build && npm start
 ```
 
-**Tests** (no database needed, they use SQLite in memory):
+**Checks** (no database needed, tests use SQLite in memory):
 
 ```bash
-npm test
+npm test           # or: npx turbo run typecheck test build
 ```
 
 **Legacy app**: see `legacy/mobile` (install it there on its own with `npm ci`; it needs a development build, as Expo SDK 48 is outdated).
@@ -116,7 +117,7 @@ npm test
 ## 🔮 Roadmap
 
 - New mobile app on the current Expo SDK (`apps/mobile`), in TypeScript
-- Shared API contract (`packages/shared`) and the API in TypeScript
+- Shared API contract (`packages/shared`)
 - Rate limiting and REST-style read endpoints
 - Clean up invalid push tokens from receipts
 - Screen tests
