@@ -1,69 +1,23 @@
 {
-  "name": "lottilog-tracking-app",
-  "version": "1.0.0",
-  "main": "node_modules/expo/AppEntry.js",
+  "name": "lottilog",
+  "private": true,
+  "packageManager": "npm@11.11.1",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "server": "node server/index.js",
-    "test": "jest",
-    "db:migrate": "sequelize-cli db:migrate"
-  },
-  "dependencies": {
-    "@react-native-async-storage/async-storage": "1.17.11",
-    "@react-native-community/masked-view": "^0.1.11",
-    "@react-navigation/material-bottom-tabs": "^6.2.15",
-    "@react-navigation/native": "^6.1.6",
-    "@react-navigation/stack": "^6.3.16",
-    "bcryptjs": "^3.0.3",
-    "cors": "^2.8.6",
-    "dotenv": "^18.0.10",
-    "expo": "~48.0.9",
-    "expo-barcode-scanner": "~12.3.2",
-    "expo-constants": "~14.2.1",
-    "expo-device": "~5.2.1",
-    "expo-file-system": "~15.2.2",
-    "expo-local-authentication": "~13.2.1",
-    "expo-location": "~15.1.1",
-    "expo-notifications": "~0.18.1",
-    "expo-permissions": "~14.1.1",
-    "expo-server-sdk": "^3.7.0",
-    "expo-sharing": "~11.2.2",
-    "expo-status-bar": "~1.4.4",
-    "express": "^4.22.3",
-    "express-handlebars": "^7.1.3",
-    "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.27.0",
-    "qrcode": "^1.5.4",
-    "react": "18.2.0",
-    "react-dom": "^18.2.0",
-    "react-native": "0.71.6",
-    "react-native-geocoding": "^0.5.0",
-    "react-native-gesture-handler": "~2.9.0",
-    "react-native-paper": "^5.5.2",
-    "react-native-reanimated": "~2.14.4",
-    "react-native-safe-area-context": "4.5.0",
-    "react-native-screens": "~3.20.0",
-    "react-native-vector-icons": "^9.2.0",
-    "react-native-web": "~0.18.11",
-    "react-qr-code": "^2.2.0",
-    "sequelize": "^6.37.8"
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "build": "turbo run build"
   },
   "devDependencies": {
-    "@babel/core": "^7.20.0",
-    "jest": "^30.5.2",
-    "sequelize-cli": "^6.6.5",
-    "sqlite3": "^6.0.1",
-    "supertest": "^7.3.2"
+    "turbo": "^2.11.17"
   },
-  "private": true,
-  "jest": {
-    "testEnvironment": "node",
-    "roots": [
-      "<rootDir>/server"
-    ]
+  "engines": {
+    "node": ">=20"
   },
   "license": "MIT"
 }

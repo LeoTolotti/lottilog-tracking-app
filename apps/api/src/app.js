@@ -18,7 +18,6 @@ function createApp({ models, jwtSecret, expo = new Expo() }) {
   app.use(cors());
   app.use(express.urlencoded({ extended: false }));
   app.use(express.json());
-  app.use(express.static(path.join(__dirname, "..", "assets")));
   app.engine("handlebars", exphbs.engine());
   app.set("view engine", "handlebars");
   app.set("views", path.join(__dirname, "..", "views"));
