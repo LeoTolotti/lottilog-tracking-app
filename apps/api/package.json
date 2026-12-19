@@ -12,6 +12,7 @@
     "db:migrate": "sequelize-cli db:migrate"
   },
   "dependencies": {
+    "@lottilog/shared": "*",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -21,10 +22,11 @@
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.27.0",
     "qrcode": "^1.5.4",
-    "sequelize": "^6.37.8"
+    "sequelize": "^6.37.8",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@lottilog/tsconfig": "^1.0.0",
+    "@lottilog/tsconfig": "*",
     "@swc/core": "^1.16.31",
     "@swc/jest": "^0.2.39",
     "@types/cors": "^2.8.19",

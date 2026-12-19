@@ -122,6 +122,37 @@ describe("authenticated routes", () => {
   });
 });
 
+describe("request validation", () => {
+  it("rejects a login without a password, listing the problem", async () => {
+    const res = await request(app).post("/login").send({ name: "leo" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Invalid request body");
+    expect(res.body.issues).toEqual([expect.objectContaining({ path: "password" })]);
+  });
+
+  it("checks the token before the body on staff routes", async () => {
+    const res = await request(app).post("/create").send({});
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects a shipment without a product", async () => {
+    const headers = await authHeader();
+    const res = await request(app).post("/create").set(headers).send({ code: "ABC123" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.issues).toEqual([expect.objectContaining({ path: "product" })]);
+  });
+
+  it("trims the tracking code", async () => {
+    const headers = await authHeader();
+    await request(app).post("/create").set(headers).send({ code: "  T1  ", product: "Caixa" });
+
+    const found = await request(app).post("/searchProduct").set(headers).send({ code: "T1" });
+    expect(found.status).toBe(200);
+  });
+});
+
 describe("POST /verifyPass", () => {
   it("changes the password of the logged-in user", async () => {
     const headers = await authHeader();

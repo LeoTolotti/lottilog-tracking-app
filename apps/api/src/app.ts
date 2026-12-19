@@ -1,3 +1,22 @@
+import {
+  createRequest,
+  loginRequest,
+  notificationsRequest,
+  rastreioRequest,
+  routes,
+  searchProductRequest,
+  tokenRequest,
+  updateRequest,
+  verifyPassRequest,
+  type CreateRequest,
+  type LoginRequest,
+  type NotificationsRequest,
+  type RastreioRequest,
+  type SearchProductRequest,
+  type TokenRequest,
+  type UpdateRequest,
+  type VerifyPassRequest,
+} from "@lottilog/shared";
 import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { engine } from "express-handlebars";
@@ -6,6 +25,7 @@ import path from "node:path";
 import QRCode from "qrcode";
 import { currentUser, requireAuth, signToken } from "./auth";
 import type { Models } from "./models";
+import { validateBody, type ValidatedRequest } from "./validate";
 
 /** The part of the Expo SDK the API uses; tests pass a fake. */
 export type PushClient = Pick<Expo, "chunkPushNotifications" | "sendPushNotificationsAsync">;
@@ -35,12 +55,8 @@ export function createApp({ models, jwtSecret, expo = new Expo() }: AppOptions):
 
   // ---- Public routes ----
 
-  app.post("/login", async (req, res) => {
+  app.post(routes.login, validateBody(loginRequest), async (req: ValidatedRequest<LoginRequest>, res) => {
     const { name, password } = req.body;
-    if (!name || !password) {
-      res.status(400).json({ error: "Name and password are required" });
-      return;
-    }
     const user = await User.findOne({ where: { name } });
     if (!user || !(await user.checkPassword(password))) {
       res.status(401).json({ error: "Invalid credentials" });
@@ -50,7 +66,7 @@ export function createApp({ models, jwtSecret, expo = new Expo() }: AppOptions):
   });
 
   // Public tracking lookup used by customers
-  app.post("/rastreio", async (req, res) => {
+  app.post(routes.rastreio, validateBody(rastreioRequest), async (req: ValidatedRequest<RastreioRequest>, res) => {
     const tracking = await Tracking.findOne({
       where: { code: req.body.code },
       include: [{ model: Product }],
@@ -64,7 +80,7 @@ export function createApp({ models, jwtSecret, expo = new Expo() }: AppOptions):
   });
 
   // Devices register their Expo push token to receive notifications
-  app.post("/token", async (req, res) => {
+  app.post(routes.token, validateBody(tokenRequest), async (req: ValidatedRequest<TokenRequest>, res) => {
     const { token } = req.body;
     if (!Expo.isExpoPushToken(token)) {
       res.status(400).json({ error: "Invalid Expo push token" });
@@ -76,7 +92,7 @@ export function createApp({ models, jwtSecret, expo = new Expo() }: AppOptions):
 
   // ---- Authenticated routes ----
 
-  app.post("/verifyPass", auth, async (req, res) => {
+  app.post(routes.verifyPass, auth, validateBody(verifyPassRequest), async (req: ValidatedRequest<VerifyPassRequest>, res) => {
     const { senhaAntiga, novaSenha, confNovaSenha } = req.body;
     const user = await User.findByPk(currentUser(req).id);
     if (!user || !(await user.checkPassword(senhaAntiga))) {
@@ -92,18 +108,14 @@ export function createApp({ models, jwtSecret, expo = new Expo() }: AppOptions):
     res.json("Senha atualizada com sucesso!");
   });
 
-  app.post("/create", auth, async (req, res) => {
+  app.post(routes.create, auth, validateBody(createRequest), async (req: ValidatedRequest<CreateRequest>, res) => {
     const { code, local, product } = req.body;
-    if (!code || !product) {
-      res.status(400).json({ error: "Code and product are required" });
-      return;
-    }
     const tracking = await Tracking.create({ userId: currentUser(req).id, code, local });
     await Product.create({ trackingId: tracking.id, name: product });
     res.status(201).json(await QRCode.toDataURL(code));
   });
 
-  app.post("/searchProduct", auth, async (req, res) => {
+  app.post(routes.searchProduct, auth, validateBody(searchProductRequest), async (req: ValidatedRequest<SearchProductRequest>, res) => {
     const tracking = await Tracking.findOne({
       where: { code: req.body.code },
       include: [{ model: Product }],
@@ -115,7 +127,7 @@ export function createApp({ models, jwtSecret, expo = new Expo() }: AppOptions):
     res.json(tracking);
   });
 
-  app.post("/update", auth, async (req, res) => {
+  app.post(routes.update, auth, validateBody(updateRequest), async (req: ValidatedRequest<UpdateRequest>, res) => {
     const tracking = await Tracking.findOne({
       where: { code: req.body.code },
       include: [{ model: Product }],
@@ -125,7 +137,7 @@ export function createApp({ models, jwtSecret, expo = new Expo() }: AppOptions):
       return;
     }
 
-    tracking.local = req.body.local;
+    if (req.body.local !== undefined) tracking.local = req.body.local;
     await tracking.save();
     const product = tracking.Products?.[0];
     if (product && req.body.product) {
@@ -135,7 +147,7 @@ export function createApp({ models, jwtSecret, expo = new Expo() }: AppOptions):
     res.json("Dados foram atualizados com sucesso!");
   });
 
-  app.post("/notifications", auth, async (req, res) => {
+  app.post(routes.notifications, auth, validateBody(notificationsRequest), async (req: ValidatedRequest<NotificationsRequest>, res) => {
     const { recipient, title, message } = req.body;
     const tokens: string[] = recipient
       ? [recipient]
