@@ -44,18 +44,22 @@ Monorepo with npm workspaces and Turborepo:
 
 ```
 ├─ apps/
-│  └─ api/                 # @lottilog/api: Express + Sequelize, TypeScript
-│     ├─ src/              # app.ts (routes), auth.ts (JWT), index.ts (entry)
-│     │  └─ models/        # typed Sequelize models
-│     ├─ migrations/       # plain JS, run by sequelize-cli
-│     ├─ config/database.js
-│     └─ views/            # Handlebars admin page
+│  ├─ api/                 # @lottilog/api: Express + Sequelize, TypeScript
+│  │  ├─ src/              # app.ts (routes), auth.ts (JWT), index.ts (entry)
+│  │  │  └─ models/        # typed Sequelize models
+│  │  ├─ migrations/       # plain JS, run by sequelize-cli
+│  │  ├─ config/database.js
+│  │  ├─ views/            # Handlebars admin page
+│  │  └─ scripts/smoke.sh  # smoke test against a migrated MySQL
+│  └─ mobile/              # @lottilog/mobile: Expo SDK 58, Expo Router, TypeScript
+│     └─ src/              # app/ (screens), components/, hooks/, lib/ (API client, session)
 ├─ packages/
 │  ├─ shared/              # @lottilog/shared: API contract (routes, zod schemas, response types)
 │  └─ tsconfig/            # shared TypeScript settings
 ├─ legacy/
 │  └─ mobile/              # Expo SDK 48 app, kept until the new app reaches parity
-└─ turbo.json              # test / lint / typecheck / build tasks
+├─ docker-compose.yml      # MySQL 8.4 for local development
+└─ turbo.json              # dev / test / lint / typecheck / build tasks
 ```
 
 The legacy app is not a workspace: it keeps its own `package.json` and lockfile so its old dependencies stay out of the monorepo.
@@ -68,19 +72,27 @@ cd lottilog-tracking-app
 npm install
 ```
 
-**API** (needs MySQL):
+**Database** (MySQL 8.4 in Docker):
 
 ```bash
-cp apps/api/.env.example apps/api/.env   # fill in the database and JWT secret
-cd apps/api
+cp apps/api/.env.example apps/api/.env   # the defaults match docker-compose.yml
+npm run db:up        # starts MySQL and waits until it is healthy
 npm run db:migrate
-npm run dev        # or: npm run build && npm start
 ```
+
+**Run** the API and the app together (Metro for the app, `tsx watch` for the API):
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env   # point EXPO_PUBLIC_API_URL at your machine's IP
+npm run dev
+```
+
+The app needs a development build (`npx expo run:ios` or `run:android` in `apps/mobile`), because it uses native modules such as the camera and secure storage.
 
 **Checks** (no database needed, tests use SQLite in memory):
 
 ```bash
-npm test           # or: npx turbo run typecheck test build
+npm run typecheck && npm run lint && npm test
 ```
 
 **Legacy app**: see `legacy/mobile` (install it there on its own with `npm ci`; it needs a development build, as Expo SDK 48 is outdated).
@@ -105,21 +117,20 @@ Request bodies are validated with the zod schemas in `packages/shared`; an inval
 - **Transparent password upgrade**: accounts created before hashing still log in; their password is re-hashed with bcrypt on the first successful login, so no reset was needed.
 - **The user comes from the JWT**, never from the request body, so a client cannot act on behalf of someone else.
 - **Biometrics unlock a saved token** instead of re-sending a stored password.
-- **App factory + in-memory SQLite in tests**: the API is tested without MySQL, and CI needs no database service.
+- **App factory + in-memory SQLite in tests**: the unit tests run without MySQL; a separate CI job runs the migrations on MySQL 8.4 and smoke-tests the built API against it.
 
 ## ⚠️ Known limitations
 
-- **Expo SDK 48 is outdated**: recent Expo Go versions no longer open it, so running the legacy app needs a development build. A new app on the current Expo SDK is the next step.
+- **The legacy app (Expo SDK 48) is kept for comparison** until the new app reaches parity; recent Expo Go versions no longer open it.
 - **The admin page at `/` cannot send notifications yet**: its form posts to `/notifications`, which requires a JWT the page does not send.
 - **Read endpoints use `POST`** (`/searchProduct`, `/rastreio`) instead of `GET` with parameters.
 - **No rate limiting** on the public `/rastreio`, `/token` and `/login` routes.
 - **Push receipts are not checked**, so invalid tokens are never removed.
-- **Only the API has tests**; the screens are untested.
+- **Screens have no tests yet**; the app's tests cover the API client and helpers.
 - **The interface is in Portuguese only.**
 
 ## 🔮 Roadmap
 
-- New mobile app on the current Expo SDK (`apps/mobile`), in TypeScript
 - Rate limiting and REST-style read endpoints
 - Clean up invalid push tokens from receipts
 - Screen tests

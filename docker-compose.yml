@@ -1,0 +1,20 @@
+# Local MySQL for the API: `npm run db:up`, then `npm run db:migrate`.
+# The values match apps/api/.env.example.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: lottilog
+      MYSQL_DATABASE: lottilog
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-plottilog"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql-data:
