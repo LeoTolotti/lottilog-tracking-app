@@ -35,53 +35,55 @@ A mobile app for tracking shipments, built with **React Native (Expo)** and a **
 |---|---|
 | App | React Native, Expo, React Navigation, React Native Paper |
 | Device | expo-barcode-scanner, expo-location, expo-local-authentication, expo-notifications |
-| API | Node.js, Express, Sequelize, MySQL, bcryptjs, jsonwebtoken, qrcode, expo-server-sdk |
+| API | Node.js, TypeScript, Express, Sequelize, MySQL, bcryptjs, jsonwebtoken, qrcode, expo-server-sdk |
 | Tests | Jest, Supertest, SQLite in memory |
 
 ## 🧱 Project structure
 
+Monorepo with npm workspaces and Turborepo:
+
 ```
-├─ App.js               # Navigation and push token registration
-├─ views/               # Screens: Home, Login, Rastreio, restricted area
-├─ services/api.js      # API calls and session storage (token only)
-├─ config/
-│  ├─ app.js            # App settings (from app.config.js / .env)
-│  └─ database.js       # Sequelize settings (from .env)
-├─ server/
-│  ├─ app.js            # Express routes
-│  ├─ auth.js           # JWT sign / verify middleware
-│  └─ index.js          # API entry point
-├─ models/  migrations/ # Sequelize models and migrations
-└─ app.config.js        # Expo config, reads .env
+├─ apps/
+│  └─ api/                 # @lottilog/api: Express + Sequelize, TypeScript
+│     ├─ src/              # app.ts (routes), auth.ts (JWT), index.ts (entry)
+│     │  └─ models/        # typed Sequelize models
+│     ├─ migrations/       # plain JS, run by sequelize-cli
+│     ├─ config/database.js
+│     └─ views/            # Handlebars admin page
+├─ packages/
+│  ├─ shared/              # @lottilog/shared: API contract (routes, zod schemas, response types)
+│  └─ tsconfig/            # shared TypeScript settings
+├─ legacy/
+│  └─ mobile/              # Expo SDK 48 app, kept until the new app reaches parity
+└─ turbo.json              # test / lint / typecheck / build tasks
 ```
+
+The legacy app is not a workspace: it keeps its own `package.json` and lockfile so its old dependencies stay out of the monorepo.
 
 ## 🚀 Getting started
 
 ```bash
 git clone https://github.com/LeoTolotti/lottilog-tracking-app.git
 cd lottilog-tracking-app
-npm install --legacy-peer-deps
-cp .env.example .env    # fill in the database, JWT secret and API URL
+npm install
 ```
 
 **API** (needs MySQL):
 
 ```bash
+cp apps/api/.env.example apps/api/.env   # fill in the database and JWT secret
+cd apps/api
 npm run db:migrate
-npm run server
+npm run dev        # or: npm run build && npm start
 ```
 
-**App**: set `API_URL` in `.env` to your computer's LAN IP so the phone can reach the API, then:
+**Checks** (no database needed, tests use SQLite in memory):
 
 ```bash
-npm start
+npm test           # or: npx turbo run typecheck test build
 ```
 
-**Tests** (no database needed, they use SQLite in memory):
-
-```bash
-npm test
-```
+**Legacy app**: see `legacy/mobile` (install it there on its own with `npm ci`; it needs a development build, as Expo SDK 48 is outdated).
 
 ## 📡 API
 
@@ -96,6 +98,8 @@ npm test
 | `POST` | `/verifyPass` | ✔ | Changes the logged-in user's password |
 | `POST` | `/notifications` | ✔ | Sends a push notification |
 
+Request bodies are validated with the zod schemas in `packages/shared`; an invalid body gets `400` with `{ error, issues: [{ path, message }] }`. Staff routes check the token first.
+
 ## 🧠 Technical decisions
 
 - **Transparent password upgrade**: accounts created before hashing still log in; their password is re-hashed with bcrypt on the first successful login, so no reset was needed.
@@ -105,8 +109,8 @@ npm test
 
 ## ⚠️ Known limitations
 
-- **Expo SDK 48 is outdated**: recent Expo Go versions no longer open it, so running the app needs a development build or an SDK upgrade (the next step).
-- **App and API share one `package.json`**; they would be cleaner as separate packages.
+- **Expo SDK 48 is outdated**: recent Expo Go versions no longer open it, so running the legacy app needs a development build. A new app on the current Expo SDK is the next step.
+- **The admin page at `/` cannot send notifications yet**: its form posts to `/notifications`, which requires a JWT the page does not send.
 - **Read endpoints use `POST`** (`/searchProduct`, `/rastreio`) instead of `GET` with parameters.
 - **No rate limiting** on the public `/rastreio`, `/token` and `/login` routes.
 - **Push receipts are not checked**, so invalid tokens are never removed.
@@ -115,8 +119,7 @@ npm test
 
 ## 🔮 Roadmap
 
-- Upgrade to the current Expo SDK
-- Split the app and the API into separate packages
+- New mobile app on the current Expo SDK (`apps/mobile`), in TypeScript
 - Rate limiting and REST-style read endpoints
 - Clean up invalid push tokens from receipts
 - Screen tests

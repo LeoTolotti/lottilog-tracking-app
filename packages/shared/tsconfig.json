@@ -1,0 +1,10 @@
+{
+  "extends": "@lottilog/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "types": []
+  },
+  "include": ["src"]
+}
