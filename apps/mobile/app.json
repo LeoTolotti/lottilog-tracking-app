@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "LottiLog",
+    "slug": "lottilog",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/legacy/logomarca.png",
+    "scheme": "lottilog",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.leotolotti.lottilog",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.leotolotti.lottilog",
+      "adaptiveIcon": {
+        "backgroundColor": "#333333",
+        "foregroundImage": "./assets/images/legacy/logomarca.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#333333",
+          "image": "./assets/images/legacy/logomarca.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O LottiLog usa a câmera para ler o QR code das etiquetas.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O LottiLog usa sua localização para registrar onde a encomenda está."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O LottiLog usa o Face ID para abrir a área da equipe."
+        }
+      ],
+      "expo-notifications",
+      "expo-secure-store",
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

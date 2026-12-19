@@ -14,7 +14,8 @@
     "build": "turbo run build"
   },
   "devDependencies": {
-    "turbo": "^2.11.17"
+    "turbo": "^2.11.17",
+    "typescript": "~6.0.3"
   },
   "engines": {
     "node": ">=20"
